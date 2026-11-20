@@ -93,12 +93,12 @@ python scripts/validate_report.py research/topic_2026-10-27/report.md \
 | `scripts/validate_report.py` | Report validator |
 | `templates/report_template.md` | Report skeleton with required sections |
 | `templates/task_note.md` | Per-task evidence note |
-| `tests/test_skill.py` | 15 unit tests (`python3 -m unittest tests.test_skill`) |
+| `tests/test_skill.py` | 23 unit tests (`python3 -m unittest tests.test_skill`) |
 
 ## Verify the install
 
 ```bash
-python3 -m unittest tests.test_skill -v   # 15 tests, ~20s
+python3 -m unittest tests.test_skill -v   # 23 tests, ~5s
 python3 scripts/validate_report.py --help
 ```
 
