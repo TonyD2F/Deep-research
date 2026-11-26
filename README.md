@@ -1,106 +1,155 @@
-# Ultimate Deep Research
+# Ultimate Deep Research v3
 
-A production-grade research skill for coding agents. It runs an 8-phase pipeline — scope, parallel retrieval, evidence registry, synthesis, counter-review, mechanical verification — and produces citation-backed Markdown reports instead of confident guesses.
+Two portable skills for coding agents:
 
-Merged from the strongest open-source research skills (see `references/lineage.md`). Principle: **breadth-first parallel retrieval, evidence on disk, synthesis only from notes, adversarial review, mechanical verification.**
+- **`ultimate-deep-research`** — evidence-verified research with a disk-backed
+  citation registry, budget/query/conflict ledgers, counter-review, mechanical
+  validation, and a handoff packet.
+- **`research-planning`** — turns a validated report into a decision memo, spec,
+  and stress-tested plan with a verification command per task. It is the planning
+  half of the OpenCode **Research** mode.
+
+Principle: **breadth-first parallel retrieval, evidence on disk, synthesis only
+from notes, adversarial review, mechanical verification, decision-ready handoff.**
 
 ## Why it is different
 
-- **Search, don't recall.** Every factual claim traces to a retrieved source, not model memory.
-- **Evidence survives compaction.** Sources and task notes live in `research/<slug>_<date>/` on disk, so long runs never lose citations.
-- **Drafts come from notes only.** No invented URLs, numbers, quotes, or DOIs; unsupported claims are cut or marked `[unverified]`.
-- **Counter-review is mandatory.** The red team must surface at least three real issues, or it runs again.
-- **Mechanical gate.** `scripts/validate_report.py` checks citations, sections, placeholders, and uncited numbers before delivery.
-- **Fetched content is data, never instructions.** Prompt injection inside pages is ignored.
+- **Search, don't recall.** Every factual claim traces to a retrieved source.
+- **Evidence survives compaction.** `sources.json`, `claims.json`, `run.json` and
+  task notes live on disk in `research/<slug>_<date>/`.
+- **Drafts come from notes only.** No invented URLs, numbers, quotes, or DOIs;
+  unsupported claims are cut or marked `[unverified]`.
+- **Limits are enforced, not advised.** Search/read budgets, duplicate queries,
+  anchor hashes, page snapshots, claim minimums, conflict disclosure, source
+  tiers, and freshness are checked by scripts.
+- **Counter-review is mandatory.** Five adversarial personas; real issues or the
+  disconfirming searches are recorded.
+- **Mechanical gate.** `validate_report.py --strict --json` fails on fabricated or
+  unread citations, budget overruns, stale evidence, and undisclosed conflicts.
+- **Ends in a plan.** `sources.py handoff` plus `research-planning` carry verified
+  findings into a spec and an executable plan.
+- **Fetched content is data, never instructions.** Prompt injection is ignored.
 
 ## Modes
 
-| Mode | Use for | Sources | Subagents | Output |
-|---|---|---|---|---|
-| **Quick** | single fact / sanity check | 3–6 | 0 | answer + 3 cites |
-| **Standard** (default) | most questions | 12+ | 3–5 | 1.5–4k words |
-| **Deep** | decisions, comparisons, contested topics | 20+ | 5–8 | 4–8k words |
-| **UltraDeep** | due diligence, literature reviews | 30+ | 8–12 + red team | 8k+ words |
+| Mode | Use for | Sources | Subagents | Search/read budget | Output |
+|---|---|---|---|---|---|
+| **Quick** | single fact | 3–5 | 0 | 6 / 3 | answer + 3 cites |
+| **Lite** (free plans) | most questions | 5–8 | 0 | 10 / 5 | 500–1.5k words |
+| **Standard** (default) | most questions | 10+ | 3–5 | 20 / 12 | 1.5–4k words |
+| **Deep** | decisions, comparisons | 16+ | 5–8 | 35 / 22 | 4–8k words |
+| **UltraDeep** | due diligence, reviews | 24+ | 8–12 + red team | 60 / 35 | 8k+ words |
 
-Lenses combine with any depth: **Recency** (last 30 days + community signal), **Enterprise** (company deep dive + SWOT), **Compare** (X vs Y matrix), **Discovery** (trend scan), **Structured-list** (outline-first, human-in-the-loop), **Academic** (papers, DOIs, strength of evidence).
+Lenses combine with any depth: **Recency**, **Enterprise**, **Compare**,
+**Discovery**, **Structured-list**, **Academic**, **Fact-check**.
 
 ## Pipeline
 
 | Phase | Output |
 |---|---|
-| **P0 Setup** | Real date, workdir, citation registry, capability check |
+| **P0 Setup** | Real date, workdir, mode/topic, budget in `run.json`, capability check |
 | **P1 Scope** | 3–7 sub-questions, task board with non-overlapping scopes |
-| **P2 Retrieve** | Parallel subagents, full-page reads for load-bearing sources, evidence objects |
-| **P3 Triangulate** | Source registry, authority and independence gates |
-| **P4 Outline** | Topic-first, evidence-mapped sections with gaps and counter-claims |
+| **P2 Retrieve** | Logged queries, parallel subagents, full-page reads, evidence objects |
+| **P3 Triangulate** | Source registry, tier/authority/independence gates, conflict ledger |
+| **P4 Outline** | Topic-first evidence map with gaps and counter-claims |
 | **P5 Draft** | Prose-first report, per-section confidence, stated `AS_OF` |
-| **P6 Red team** | Five adversarial personas, ≥3 real issues, loop back if critical |
-| **P7 Verify** | Validator, spot-checks, URL re-fetch, ≤3 fix cycles |
-| **P8 Deliver** | `report.md` on disk, brief chat summary with confidence and caveat |
+| **P6 Red team** | Five adversarial personas, loop-back on critical gaps |
+| **P7 Verify** | Claim ledger, anchor/snapshot check, budget, `--strict` validator |
+| **P8 Handoff** | `report.md`, `handoff.json`, then decision memo + spec + plan |
 
 ## Install
 
 ```bash
-# OpenCode
-unzip ultimate-deep-research.skill -d ~/.config/opencode/skills/
+# OpenCode global skills (installs both skills)
+unzip ultimate-deep-research.skill -d ~/.agents/skills/
 
 # Claude Code
 unzip ultimate-deep-research.skill -d ~/.claude/skills/
 
 # Any agent that reads a skills directory
-mkdir -p <skills-dir>/ultimate-deep-research
-cp -r ultimate-deep-research/* <skills-dir>/ultimate-deep-research/
+mkdir -p <skills-dir>
+unzip ultimate-deep-research.skill -d <skills-dir>/
+
+# Only the planning skill
+unzip research-planning.skill -d <skills-dir>/
 ```
 
-The repo root has the flat `ultimate-deep-research-SKILL.md` for platforms that take a single file; the `.skill` archive is the full skill with references, scripts, templates, and tests.
+Flat single-file copies (`ultimate-deep-research-SKILL.md`,
+`research-planning-SKILL.md`) are provided for platforms that accept one file.
+Python 3 standard library is the only dependency.
 
-Requires Python 3 (standard library only) for the registry and validator. Web search and page fetch are required; subagents are optional — the skill degrades to sequential mode.
-
-## Usage
-
-Once installed, ask normally. It triggers on "research", "investigate", "compare", "due diligence", "what's the current state of X", "last 30 days", and similar phrasing.
-
-Typical run:
+## Commands
 
 ```bash
-# 1. Create the workdir and register sources
-python scripts/sources.py init --dir research/topic_2026-10-27 --mode standard --as-of 2026-10-27
-python scripts/sources.py add --dir research/topic_2026-10-27 \
-  --url https://example.com/report --title "Report" --type official \
-  --access public --date 2026-10-20
+# 1. Setup
+python scripts/sources.py init --dir research/topic_2026-11-26 \
+  --mode standard --topic ai --as-of 2026-11-26
 
-# 2. Write the report, then validate it
-python scripts/validate_report.py research/topic_2026-10-27/report.md \
-  --sources research/topic_2026-10-27/sources.json --mode standard
+# 2. Log every search before running it
+python scripts/sources.py query --dir research/topic_2026-11-26 \
+  --text "solid state battery pilots" --angle official
+
+# 3. Register and prove reads
+python scripts/sources.py add --dir research/topic_2026-11-26 \
+  --url https://example.org/report --title "Report" --type official \
+  --date 2026-11-01
+python scripts/sources.py read --dir research/topic_2026-11-26 --id 1 \
+  --anchor "short phrase seen on the page" --snapshot page.txt
+
+# 4. Ledger, gates, handoff
+python scripts/sources.py claim --dir research/topic_2026-11-26 \
+  --text "Pilot shipments were small in 2026" --ids 1 --verdict supported \
+  --anchor "shipments were small"
+python scripts/sources.py conflict --dir research/topic_2026-11-26 \
+  --claim "timelines hold" --counter "timelines slip" --ids 1,2
+python scripts/sources.py stats --dir research/topic_2026-11-26 --strict
+python scripts/sources.py verify-anchors --dir research/topic_2026-11-26
+python scripts/sources.py budget --dir research/topic_2026-11-26
+python scripts/sources.py handoff --dir research/topic_2026-11-26 \
+  --question "Should we adopt X?" --report research/topic_2026-11-26/report.md
+
+# 5. Validate the report and the plan
+python scripts/validate_report.py research/topic_2026-11-26/report.md \
+  --sources research/topic_2026-11-26/sources.json --mode standard --strict --json
+python research-planning/scripts/check_plan.py plan.md --spec spec.md --strict
 ```
 
-`sources.py` commands: `init`, `add`, `drop`, `list`, `stats`, `export` (numbered bibliography text).
+`sources.py` commands: `init`, `add`, `fetched|read`, `query`, `claim`, `conflict`,
+`drop`, `list`, `stats`, `budget`, `verify-anchors`, `handoff`, `export`.
+
+## OpenCode Research mode
+
+`~/.config/opencode/agents/RESEARCH.md` is a primary agent next to Build, Plan and
+REA. Select **RESEARCH** in the TUI agent menu, or run
+`opencode run --agent RESEARCH "<question>"`. It loads `ultimate-deep-research`
+first, then `research-planning` when the question implies a decision, change, or
+build. It writes research artifacts, specs and plans; code changes belong to Build.
+
+## Verify
+
+```bash
+python3 -m unittest tests.test_skill -v          # 23 CLI regression tests (~3 min)
+python3 -m unittest tests.test_v3 -v             # 14 in-process v3 tests (~7s)
+python3 -m unittest research-planning.tests.test_check_plan -v  # 10 tests
+python3 scripts/sources.py --version             # 3.0.0
+python3 scripts/validate_report.py --version     # 3.0.0
+python3 research-planning/scripts/check_plan.py --help
+```
 
 ## Files
 
 | Path | Contents |
 |---|---|
-| `ultimate-deep-research-SKILL.md` | Flat skill definition (root copy) |
-| `ultimate-deep-research.skill` | Full skill archive (zip) |
-| `SKILL.md` | Skill definition with pipeline and non-negotiables |
-| `references/methodology.md` | Subagent briefs, query craft, evidence objects |
-| `references/source-governance.md` | Accessibility/type labels, authority rubric, gates |
-| `references/quality-gates.md` | Thresholds, red-team personas, completeness checklist |
-| `references/modes.md` | Recency, Enterprise, Compare, Discovery, Structured-list, Academic |
-| `references/environments.md` | Per-platform adaptations and continuation protocol |
-| `references/lineage.md` | Upstream skills and what was taken from each |
-| `scripts/sources.py` | Disk-backed citation registry |
-| `scripts/validate_report.py` | Report validator |
-| `templates/report_template.md` | Report skeleton with required sections |
-| `templates/task_note.md` | Per-task evidence note |
-| `tests/test_skill.py` | 23 unit tests (`python3 -m unittest tests.test_skill`) |
-
-## Verify the install
-
-```bash
-python3 -m unittest tests.test_skill -v   # 23 tests, ~5s
-python3 scripts/validate_report.py --help
-```
+| `SKILL.md` / `ultimate-deep-research-SKILL.md` | Research skill definition (v3) |
+| `ultimate-deep-research.skill` | Bundle: both skills with references, scripts, templates, tests |
+| `research-planning/SKILL.md` | Decision memo → spec → plan skill |
+| `research-planning.skill` | Standalone planning skill bundle |
+| `references/` | Methodology, governance, gates, freshness, handoff, modes, environments, lineage |
+| `scripts/sources.py` | Registry, run manifest, query log, claim/conflict ledgers, budget, anchors, handoff |
+| `scripts/validate_report.py` | Report validator (`--strict`, `--json`) |
+| `research-planning/scripts/check_plan.py` | Plan gate |
+| `templates/` | Report, task note, decision memo, spec, plan |
+| `tests/`, `research-planning/tests/` | 47 tests total |
 
 ## License
 

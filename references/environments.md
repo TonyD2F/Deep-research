@@ -5,9 +5,12 @@
 | Claude Code | Task/subagent tool: parallel, max ~3 concurrent | filesystem | full pipeline; use `scripts/` directly |
 | claude.ai (code execution on) | none: run tasks sequentially | `/mnt/user-data/outputs` | save report there and present it; scripts run in container |
 | Claude Cowork / desktop agents | maybe | filesystem | as Claude Code |
-| OpenAI Codex / OpenCode / Cursor / Gemini CLI | use native parallel agent feature if any | filesystem | same files; swap tool names (search, fetch) |
+| OpenAI Codex / OpenCode / Cursor / Gemini CLI | use native parallel agent feature if any | filesystem | same files; swap tool names (search, fetch); in OpenCode a primary `RESEARCH` agent loads this skill directly |
 | No filesystem | none | inline | keep a compact registry table in the reply; skip validator, do manual checklist |
 
+All filesystem environments now write `run.json` (budget, queries, conflicts) beside
+`sources.json`. Degraded runs must still log queries and reads; a compact inline
+registry needs the same honesty, just in the reply instead of on disk.
 Degraded mode (no subagents): execute the task board yourself, writing each note to disk before starting the next; discard raw results after each note; be stricter about budget per task.
 No page fetch: SCAN-only; register sources without `--fetched`, validate with `--allow-unfetched`, cap confidence at Medium, state it in Limitations.
 No web search: stop and tell the user; do not answer from memory as "research".

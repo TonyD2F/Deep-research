@@ -1,12 +1,30 @@
 # Quality gates & review
 
 ## Per-stage gates
-- P0: date retrieved; mode stated; capabilities known.
-- P2: each task note has Sources, Findings (<=10), Gaps; every source has type/access/date.
-- P3: `sources.py stats` passes (incl. read-share); high-impact claims have >=2 independent sources.
-- P5: every factual sentence has [n]; no placeholders; confidence per section; limitations section.
+- P0: date retrieved; mode and topic stated; capabilities known; `sources.py init` created `run.json` with caps.
+- P2: each task note has Sources, Findings (<=10), Gaps; every source has type/access/date; every search was recorded with `sources.py query` before running.
+- P3: `sources.py stats` passes (read-share, domains, tiers, freshness); high-impact claims have >=2 independent sources; disagreements are in the conflict ledger.
+- P5: every factual sentence has [n]; no placeholders; confidence per section; limitations section; open conflicts disclosed.
 - P6: real issues found and addressed or disclosed (or disconfirming searches listed); loop-back done if critical gaps.
-- P7: claim ledger meets mode minimum with no surviving `unsupported`; `validate_report.py` exit 0.
+- P7: claim ledger meets mode minimum with no surviving `unsupported`; `verify-anchors` and `budget` exit 0; `validate_report.py --strict` exit 0.
+- P8: `handoff.json` written; if the work implies a change, the decision memo and plan follow via `research-planning`.
+
+## Machine-enforced gates (v3)
+
+`run.json` is the single source of truth for the v3 limits. Default checks are
+backward compatible; `--strict` makes the run-manifest checks fail the validator.
+
+| Check | Command | Default | Strict |
+|---|---|---|---|
+| Sources / domains / read share | `sources.py stats` | fail | fail |
+| Budget: searches and reads | `sources.py budget`, `validate_report.py` | warn | fail |
+| Query log minimum (Q2/L4/S8/D12/U18) | `validate_report.py` | warn | fail |
+| Exact repeated query | `sources.py query` | refuse | refuse |
+| Anchor / snapshot integrity | `sources.py verify-anchors`, validator | fail | fail |
+| Claim ledger minimum | `validate_report.py` | fail | fail |
+| Open conflicts disclosed | `validate_report.py` | warn | fail |
+| Stale citation share >30% | `validate_report.py` | warn | fail |
+| Community+low citation share >40% | `validate_report.py` | warn | fail |
 
 ## Red-team personas (Deep/UltraDeep: run each; Standard/Lite: run first two)
 1. Skeptical Practitioner: "What would someone who does this daily say is wrong or missing?"
